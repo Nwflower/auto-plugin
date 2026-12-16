@@ -79,7 +79,7 @@ export class autoWebSocketTask extends plugin {
             if (await redis.get(key)) {
                 return
             }
-            await redis.set(key, '1', { EX: cfg.bot.online_msg_exp })
+            await redis.set(key, '1', { EX: cfg.bot.online_msg_exp * 60})
             let massage = []
             const self = getMainBot()
             for (let msg of logArray) {
@@ -126,7 +126,17 @@ export class autoWebSocketTask extends plugin {
 
     async openWSAndSend(wsUrl, group, msg) {
         try {
-            let ws = new WebSocket(wsUrl);
+            let ws;
+            // 若配置了服务器鉴权，则在请求头中添加token，否则模拟消息时会报401，对应云崽Yunzai/config/config/server.yaml中的auth配置
+            if (cfg.server.auth.Authorization) {
+                ws = new WebSocket(wsUrl, {
+                    headers: {
+                        'Authorization': `${cfg.server.auth.Authorization}`
+                    }
+                });
+            } else {
+                ws = new WebSocket(wsUrl);
+            }
 
             const config = cfg.getGroup(cfg.masterQQ[0], group)
             /* 受指令操作冷却时间（可在yunzai/config/config/group.yaml中设置），可能存在主人刚刚发送完指令就触发本方法，导致指令处理受限，
